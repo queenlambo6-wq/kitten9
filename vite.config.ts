@@ -24,8 +24,9 @@ export default defineConfig(() => {
             if (!req.url || req.method !== 'GET') return next();
             const [rawPathname] = req.url.split('?');
             const pathname = decodeURIComponent(rawPathname);
+
             if (pathname === '/gatitosenespana-hostinger-updated.zip') {
-              const zipPath = path.resolve(__dirname, 'public', 'gatitosenespana-hostinger-updated.zip');
+              const zipPath = path.resolve(process.cwd(), 'public', 'gatitosenespana-hostinger-updated.zip');
               if (fs.existsSync(zipPath)) {
                 res.setHeader('Content-Type', 'application/zip');
                 res.setHeader('Content-Disposition', 'attachment; filename="gatitosenespana-hostinger.zip"');
@@ -33,37 +34,43 @@ export default defineConfig(() => {
                 return;
               }
             }
+
             if (pathname === '/' || pathname === '/index.html') {
-              const rootHtml = path.resolve(__dirname, 'public', '_home.html');
+              const rootHtml = path.resolve(process.cwd(), 'index.html');
               if (fs.existsSync(rootHtml)) {
                 res.setHeader('Content-Type', 'text/html; charset=utf-8');
                 res.end(injectDownloadBar(fs.readFileSync(rootHtml, 'utf-8')));
                 return;
               }
             }
+
             const cleanSubpath = pathname.replace(/^\/+|\/+$/g, '');
-            if (cleanSubpath && !path.extname(cleanSubpath)) {
-              const candidate = path.resolve(__dirname, 'public', cleanSubpath, 'index.html');
-              if (fs.existsSync(candidate)) {
+            const strippedSubpath = cleanSubpath.replace(/\.html$/i, '');
+
+            const candidates = [
+              path.resolve(process.cwd(), 'public', cleanSubpath),
+              path.resolve(process.cwd(), 'public', cleanSubpath, 'index.html'),
+              path.resolve(process.cwd(), 'public', strippedSubpath, 'index.html'),
+              path.resolve(process.cwd(), cleanSubpath),
+              path.resolve(process.cwd(), cleanSubpath, 'index.html'),
+              path.resolve(process.cwd(), strippedSubpath, 'index.html'),
+            ];
+
+            for (const cand of candidates) {
+              if (fs.existsSync(cand) && fs.statSync(cand).isFile() && cand.endsWith('.html')) {
                 res.setHeader('Content-Type', 'text/html; charset=utf-8');
-                res.end(injectDownloadBar(fs.readFileSync(candidate, 'utf-8')));
-                return;
-              }
-            } else if (cleanSubpath.endsWith('/index.html')) {
-              const candidate = path.resolve(__dirname, 'public', cleanSubpath);
-              if (fs.existsSync(candidate)) {
-                res.setHeader('Content-Type', 'text/html; charset=utf-8');
-                res.end(injectDownloadBar(fs.readFileSync(candidate, 'utf-8')));
+                res.end(injectDownloadBar(fs.readFileSync(cand, 'utf-8')));
                 return;
               }
             }
+
             next();
           });
         },
         closeBundle() {
-          const homeHtml = path.resolve(__dirname, 'public', '_home.html');
-          const distIndex = path.resolve(__dirname, 'dist', 'index.html');
-          if (fs.existsSync(homeHtml) && fs.existsSync(path.resolve(__dirname, 'dist'))) {
+          const homeHtml = path.resolve(process.cwd(), 'index.html');
+          const distIndex = path.resolve(process.cwd(), 'dist', 'index.html');
+          if (fs.existsSync(homeHtml) && fs.existsSync(path.resolve(process.cwd(), 'dist'))) {
             fs.copyFileSync(homeHtml, distIndex);
           }
         },
